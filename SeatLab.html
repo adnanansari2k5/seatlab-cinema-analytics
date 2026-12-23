@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SeatLab | Adnan Alam</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 30% 0,#282042,transparent 60%),#101023;color:#fff7ee;font:16px system-ui;padding:24px 5%;max-width:1250px;margin:auto;min-height:100vh}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{padding-bottom:20px;border-bottom:1px solid #41405c}strong{font-size:23px;letter-spacing:-1px}small{font:12px monospace;letter-spacing:1.3px;color:#c8c3e1}h1{font-size:clamp(30px,4vw,52px);letter-spacing:-1.5px;line-height:1.1;margin:26px 0 8px}i{font-style:normal;color:#ffcb71}p{color:#c8c3df;line-height:1.55;margin:6px 0 16px}main{display:grid;grid-template-columns:1.12fr 1fr;gap:21px}section{background:#1b1b32;border:1px solid #393850;border-radius:24px;padding:25px;min-width:0}.screen{border-radius:50%;border-top:3px solid #e2dcff;color:#bbb6d8;font:10px monospace;letter-spacing:5px;text-align:center;margin:24px auto 14px;width:85%;padding:10px;background:linear-gradient(#998cff21,transparent)}
+button,select{border:1px solid #545070;border-radius:11px;padding:10px 14px;cursor:pointer;color:inherit;background:#2a2944;font:600 14px system-ui}button:hover,button:focus-visible,select:hover{outline:2px solid #ffcb71}button.on{background:#62e0c7;color:#101023;border-color:transparent}
+#hall{display:grid;grid-template-columns:14px repeat(10,1fr);gap:clamp(3px,.42vw,7px);max-width:475px;margin:auto}#hall span{align-self:center;color:#aaa4c8;font:12px monospace}.seat{padding:0;aspect-ratio:1.18;border:none;border-bottom:4px solid #0003;background:#414160;border-radius:7px;transition:background .18s}.seat:nth-child(2n){animation-delay:.07s}.free{background:#ffcb71}.match{background:#62e0c7}.alt{background:#8cb4ff}.legend{font-size:12px;color:#c6c7df;margin-top:20px}.hero{font-size:68px;letter-spacing:-4px;font-weight:720;color:#62e0c7}.unit{font-size:20px;font-weight:600}hr{border:0;border-top:1px solid #3b3957;margin:20px 0}.stat b{display:block;font-size:26px;margin-top:6px}.stat small{letter-spacing:0}.track{height:13px;background:#33334b;border-radius:7px;margin:10px 0 16px;overflow:hidden}.track div{height:100%;background:#62e0c7;transition:width .25s;border-radius:7px}#limit{background:#9283ec}#insight{padding:14px;background:#292742;border-radius:12px;color:#eae5ff;font-size:14px;margin-top:18px}summary{cursor:pointer;color:#ffcb71}details{margin-top:20px;font-size:14px}footer{margin:22px 0}
+@media(max-width:800px){main{grid-template-columns:1fr}section{padding:16px}body{padding:16px 4%}.hero{font-size:50px}button{padding:8px 10px;font-size:13px}header small{font-size:10px;letter-spacing:.5px}}
+</style>
+<header><strong><i>▰</i> SeatLab</strong><small>ADNAN ALAM / SYNTHETIC DEMO</small></header>
+<h1><i id=empty>40 empty seats.</i> Who can sit together?</h1>
+<p>Change the layout or tap a seat to toggle its booking. Each group needs consecutive seats in one row.</p>
+<main><section><div class=bar><button id=reset>Scattered</button><button id=compact>Grouped</button><button id=shuffle>Shuffle ↻</button></div>
+<div class=screen>SCREEN</div><div id=hall></div>
+<div class="bar legend"><span style="color:#62e0c7">▣ <span style="color:#8cb4ff">▣</span> Groups</span><span><i>■ Unmatched</i></span><span>◼ Booked</span></div>
+</section>
+<section><div class=bar><small>GROUP SIZE</small><select id=size aria-label="Group size"><option value=2>2 people</option><option value=3>3 people</option><option value=4>4 people</option></select></div>
+<div aria-live=polite><span id=count class=hero></span> <span class=unit>groups fit</span>
+<div class=bar><div class=stat><small>Booked</small><b id=sold></b></div><div class=stat><small>In groups</small><b id=used></b></div><div class=stat><small>Unmatched</small><b id=left style="color:#ffcb71"></b></div></div><hr>
+<div class=bar>Current layout<b id=current></b></div><div class=track><div id=actual></div></div>
+<div class=bar>Grouped within each row<b id=potential></b></div><div class=track><div id=limit></div></div>
+<p id=insight></p></div>
+<small>BENCHMARK / 500 SYNTHETIC SHOWS</small><p>With six seats booked in each row, random layouts fit 5–14 pairs. The average was 9.63.</p>
+</section></main>
+<details><summary>How does the model work?</summary><p>Divide each uninterrupted run of empty seats by group size and round down. Add the answers across all runs. The second bar packs the same number of bookings in each row to one side. Both bars use the empty theatre’s capacity for that group size as their scale. The grouped layout is a hypothetical planning benchmark. No existing bookings are moved in a real system. No aisles, seat preferences or demand forecasts are included. A spare seat can still sell to a solo visitor.</p></details>
+<footer><small>100 SEATS / 10 ROWS / AI-ASSISTED PORTFOLIO PROJECT</small></footer>
+<script>
+const $=id=>document.getElementById(id);
+const original=['1111110000','1010110101','1111001001','1010011101','0111001101','1001011011','0101111100','0111011001','0100111101','0110111010'];
+let rows=original.slice(),mode='reset';
+function analyze(layout,k){
+ let groups=0,empty=0,limit=0;
+ const marks=layout.map(row=>{
+  const m=Array(10).fill(''),free=row.split('0').length-1;
+  empty+=free;limit+=Math.floor(free/k);
+  for(let j=0;j<10;){
+   if(row[j]==='1'){j++;continue}
+   if(row.slice(j,j+k)==='0'.repeat(k)){
+    m.fill(groups%2?'alt':'match',j,j+k);groups++;j+=k
+   }else{m[j]='free';j++}
+  }
+  return m
+ });
+ return {groups,empty,limit,marks}
+}
+function draw(){
+ const k=+$('size').value,{groups,empty,limit,marks}=analyze(rows,k);
+ const cap=10*Math.floor(10/k),gap=limit-groups;
+ $('hall').innerHTML=marks.map((row,i)=>{
+ const letter='ABCDEFGHIJ'[i];
+ return '<span>'+letter+'</span>'+row.map((c,j)=>'<button class="seat '+c+'" aria-label="'+letter+(j+1)+(c?' free':' booked')+'" onclick="toggleSeat('+i+','+j+')"></button>').join('')
+ }).join('');
+ for(const [id,val] of Object.entries({empty:empty+' empty seats.',count:groups,sold:100-empty,used:groups*k,left:empty-groups*k,current:groups,potential:limit}))$(id).textContent=val;
+ $('actual').style.width=groups/cap*100+'%';$('limit').style.width=limit/cap*100+'%';
+ $('insight').textContent=gap?'Grouping bookings from the start could fit '+gap+' more groups of '+k+' with the same row totals. Try Grouped.':'This layout reaches the row-by-row maximum. Try Shuffle to see what changes when only seat positions change.';
+ for(const id of ['reset','compact','shuffle'])$(id).className=mode===id?'on':'';
+}
+function toggleSeat(i,j){let s=rows[i].split('');s[j]=s[j]==='0'?'1':'0';rows[i]=s.join('');mode='';draw();$('hall').children[i*11+j+1].focus({preventScroll:true})}
+$('reset').onclick=()=>{rows=original.slice();mode='reset';draw()};
+$('compact').onclick=()=>{rows=rows.map(row=>row.split('').sort().reverse().join(''));mode='compact';draw()};
+$('shuffle').onclick=()=>{rows=rows.map(row=>{let s=row.split('');for(let j=9;j>0;j--){let t=Math.floor(Math.random()*(j+1));[s[j],s[t]]=[s[t],s[j]]}return s.join('')});mode='shuffle';draw()};
+$('size').onchange=draw;draw();
+</script></html>
