@@ -1,4 +1,22 @@
-# SeatLab · Can 40 empty seats fit 20 pairs?
+# SeatLab · The Last Ticket 🎟️
+
+**One guest walks in alone. Which seat would you offer to leave room for the most couples?**
+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| 🟪 | 🟪 | 🟪 | 🟪 | ⬛ | 🟪 | 🟪 | 🟪 | ⬛ | 🟪 |
+
+Purple seats are free. The bot always takes the first free seat. Can you beat it over five rounds?
+
+**[Download SeatLab.html](https://github.com/adnanansari2k5/seatlab-cinema-analytics/raw/refs/heads/main/SeatLab.html)** and open it in a browser. Each round starts with a fresh row. Score one point per group that can still sit together.
+
+<details><summary>Reveal the first move</summary>
+
+Try seat 6. Two pairs still fit in seats 1–4 and another pair fits in 7–8. The bot takes seat 1 and leaves space for only two pairs. Seats 8 and 10 also score three.
+
+</details>
+
+## Can 40 empty seats fit 20 pairs?
 
 **Only if the seats line up.** In the example below, both layouts have six booked seats in each of ten rows. The first fits 10 new pairs. The second fits 20.
 
