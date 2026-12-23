@@ -5,8 +5,29 @@ header,.bar{display:flex;align-items:center;justify-content:space-between;gap:8p
 button,select{border:1px solid #545070;border-radius:11px;padding:10px 14px;cursor:pointer;color:inherit;background:#2a2944;font:600 14px system-ui}button:hover,button:focus-visible,select:hover{outline:2px solid #ffcb71}button.on{background:#62e0c7;color:#101023;border-color:transparent}
 #hall{display:grid;grid-template-columns:14px repeat(10,1fr);gap:clamp(3px,.42vw,7px);max-width:475px;margin:auto}#hall span{align-self:center;color:#aaa4c8;font:12px monospace}.seat{padding:0;aspect-ratio:1.18;border:none;border-bottom:4px solid #0003;background:#414160;border-radius:7px;transition:background .18s}.seat:nth-child(2n){animation-delay:.07s}.free{background:#ffcb71}.match{background:#62e0c7}.alt{background:#8cb4ff}.legend{font-size:12px;color:#c6c7df;margin-top:20px}.hero{font-size:68px;letter-spacing:-4px;font-weight:720;color:#62e0c7}.unit{font-size:20px;font-weight:600}hr{border:0;border-top:1px solid #3b3957;margin:20px 0}.stat b{display:block;font-size:26px;margin-top:6px}.stat small{letter-spacing:0}.track{height:13px;background:#33334b;border-radius:7px;margin:10px 0 16px;overflow:hidden}.track div{height:100%;background:#62e0c7;transition:width .25s;border-radius:7px}#limit{background:#9283ec}#insight{padding:14px;background:#292742;border-radius:12px;color:#eae5ff;font-size:14px;margin-top:18px}summary{cursor:pointer;color:#ffcb71}details{margin-top:20px;font-size:14px}footer{margin:22px 0}
 @media(max-width:800px){main{grid-template-columns:1fr}section{padding:16px}body{padding:16px 4%}.hero{font-size:50px}button{padding:8px 10px;font-size:13px}header small{font-size:10px;letter-spacing:.5px}}
+#arena{position:relative;overflow:hidden;margin:24px 0 36px;background:radial-gradient(ellipse at 8% 0,#7e39cf 0,transparent 54%),linear-gradient(125deg,#391976,#221546 74%);border:1px solid #935ef5;box-shadow:0 18px 55px #06031a70;padding:clamp(16px,3vw,35px)}
+#arena small{color:#ecdfff;font-weight:bold}#score{font:bold 15px monospace;color:#99ffdf;white-space:pre}
+.duel{display:grid;grid-template-columns:4fr 6fr;gap:32px;align-items:center;padding:25px 0;border-bottom:1px dashed #aa8acc66;margin-bottom:16px}
+#arena h2{font-size:clamp(32px,4.4vw,59px);line-height:1;letter-spacing:-2px;margin:0 0 14px}
+#arena h2 span{color:#f3df82;display:block}#mission,#feedback{line-height:1.5;font-size:15px}
+#feedback{margin-top:14px;color:#e4daff;min-height:48px}
+#strip{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(3px,.5vw,8px)}
+#strip button{padding:0;font:bold clamp(12px,1.3vw,18px) monospace;aspect-ratio:.84;color:#281344;background:#f3ebff;border:0;border-bottom:6px solid #b797ff;border-radius:12px 12px 6px 6px;transition:transform .2s}
+#strip button:enabled:hover{transform:translateY(-6px);background:#ffdf80}
+#strip .occupied{background:#221238;color:#9972bd;border-bottom-color:#150e29}
+#strip .chosen{background:#ffda65;border-bottom-color:#c19724}
+#strip .ideal,#next{background:#77f3d1;border-color:#3db58f;color:#17122f}
+#arena button:disabled{cursor:default}#next:disabled{opacity:.45}
+@media(max-width:800px){.duel{grid-template-columns:1fr;gap:18px}#arena h2 span{display:inline}#arena h2{font-size:32px}#strip button{border-radius:7px 7px 4px 4px}#feedback{font-size:14px}}
 </style>
 <header><strong><i>▰</i> SeatLab</strong><small>ADNAN ALAM / SYNTHETIC DEMO</small></header>
+<section id="arena">
+<div class="bar"><small>SEATLAB &nbsp; ✦ &nbsp; THE LAST TICKET</small><b id="score"></b></div>
+<div class="duel"><div><h2>Beat the <span>algorithm.</span></h2>
+<div id="mission"></div></div>
+<div><div id="strip"></div><div id="feedback" aria-live="polite"></div></div></div>
+<div class="bar"><small id="round"></small><div><button id="again">Restart</button> <button id="next" disabled>Next row →</button></div></div>
+</section>
 <h1><i id=empty>40 empty seats.</i> Who can sit together?</h1>
 <p>Change the layout or tap a seat to toggle its booking. Each group needs consecutive seats in one row.</p>
 <main><section><div class=bar><button id=reset>Scattered</button><button id=compact>Grouped</button><button id=shuffle>Shuffle ↻</button></div>
@@ -24,6 +45,51 @@ button,select{border:1px solid #545070;border-radius:11px;padding:10px 14px;curs
 <details><summary>How does the model work?</summary><p>Divide each uninterrupted run of empty seats by group size and round down. Add the answers across all runs. The second bar packs the same number of bookings in each row to one side. Both bars use the empty theatre’s capacity for that group size as their scale. The grouped layout is a hypothetical planning benchmark. No existing bookings are moved in a real system. No aisles, seat preferences or demand forecasts are included. A spare seat can still sell to a solo visitor.</p></details>
 <footer><small>100 SEATS / 10 ROWS / AI-ASSISTED PORTFOLIO PROJECT</small></footer>
 <script>
+
+(()=>{
+const get=id=>document.getElementById(id);
+const rounds=[['0000100010',2],['0001000010',3],['0000001000',2],['0000001000',3],['0000010000',4]];
+let turn=0,you=0,bot=0,perfect=0,locked=false;
+function value(s,k,i){
+ const after=s.slice(0,i)+'1'+s.slice(i+1);
+ return after.split('1').reduce((a,r)=>a+Math.floor(r.length/k),0)
+}
+function scoreboard(){
+ get('score').textContent='YOU  '+you+'   /   BOT  '+bot;
+ get('round').textContent='ROW 0'+(turn+1)+' / 05   •   '+perfect+' OPTIMAL';
+}
+function paint(pick=-1){
+ let [s,k]=rounds[turn];
+ let strip=get('strip');
+ strip.innerHTML=s.split('').map((v,i)=>'<button aria-label="Seat '+(i+1)+(v==='1'?' booked':' free')+'" class="'+(v==='1'?'occupied':i===pick?'chosen':locked&&value(s,k,i)===best()?'ideal':'')+'" '+(v==='1'||locked?'disabled':'')+'>'+(v==='1'?'×':i+1)+'</button>').join('');
+ strip.onclick=e=>{if(e.target.tagName==='BUTTON'&&!locked)choose(+e.target.textContent-1)}
+}
+function best(){
+ let [s,k]=rounds[turn];return Math.max(...Array.from(s,(v,i)=>v==='0'?value(s,k,i):-1))
+}
+function start(){
+ locked=false;scoreboard();paint();
+ let k=rounds[turn][1];
+ get('mission').innerHTML='Seat one solo guest. Keep room for as many <b>groups of '+k+'</b> as possible.';
+ get('feedback').textContent='Pick a numbered seat. The bot takes the first free seat. Each group left intact earns one point.';
+ get('next').disabled=true;get('next').textContent=turn===4?'Play again ↻':'Next row →';
+}
+function choose(i){
+ let [s,k]=rounds[turn];if(locked||s[i]!=='0')return;
+ locked=true;let a=value(s,k,i),b=value(s,k,s.indexOf('0')),top=best();
+ you+=a;bot+=b;perfect+=Number(a===top);
+ paint(i);scoreboard();
+ const alt=Array.from(s).findIndex((v,j)=>v==='0'&&value(s,k,j)===top);
+ get('feedback').textContent=(a===top?'Optimal move! ':'Try seat '+(alt+1)+' next time. ')+
+ 'You kept '+a+' groups. Bot kept '+b+'. '+(turn===4?(you>bot?'You win!':you===bot?'Tie game.':'Bot wins.'):'The goal is to leave long runs of free seats.');
+ get('next').disabled=false;
+}
+function reset(){turn=you=bot=perfect=0;start()}
+get('again').onclick=reset;
+get('next').onclick=()=>{if(!locked)return;if(turn===4)reset();else{turn++;start()}};
+start()
+})();
+
 const $=id=>document.getElementById(id);
 const original=['1111110000','1010110101','1111001001','1010011101','0111001101','1001011011','0101111100','0111011001','0100111101','0110111010'];
 let rows=original.slice(),mode='reset';
